@@ -33,6 +33,7 @@ export interface WeightEntry {
 export type WorkoutType = 'swim' | 'run' | 'cycling' | 'gym' | 'stretch' | 'rest' | 'free';
 
 export interface GymSet {
+  uid?: string; // stable key for the edit form
   exercise: string;
   sets: number;
   reps?: number;

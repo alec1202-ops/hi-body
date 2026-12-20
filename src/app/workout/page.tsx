@@ -6,6 +6,8 @@ import { zhTW } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Plus, Trash2, Sparkles, Play, Pause, SkipForward, CheckCircle2 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { PhotoUpload } from '@/components/ui/PhotoUpload';
+import { MachinePicker } from '@/components/MachinePicker';
+import { findMachine, machineImage, type GymMachine } from '@/lib/gymMachines';
 import type { WorkoutEntry, WorkoutType, GymSet } from '@/types';
 
 // ─── Stretching routines ──────────────────────────────────────────────────────
@@ -195,9 +197,15 @@ function GymRow({ row, onChange, onDelete }: {
     if (field === 'weight') onChange({ ...row, weight: isNaN(v) ? undefined  : v });
   }
 
+  const machine = findMachine(row.exercise);
+
   return (
     <div className="bg-gray-700 rounded-xl p-3 space-y-2">
       <div className="flex items-center gap-2">
+        {machine && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={machineImage(machine.id)} alt="" className="w-10 h-10 rounded-lg object-cover bg-white flex-shrink-0" />
+        )}
         <input value={row.exercise}
           onChange={(e) => onChange({ ...row, exercise: e.target.value })}
           placeholder="動作名稱（例：深蹲）"
@@ -243,7 +251,8 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
   const [runDist, setRunDist] = useState('');
   const [cycleDist, setCycleDist] = useState('');
   const [gymTitle, setGymTitle] = useState('');
-  const [gymExercises, setGymExercises] = useState<GymSet[]>([{ exercise: '', sets: 3, reps: 10, weight: undefined }]);
+  const [gymExercises, setGymExercises] = useState<GymSet[]>([]);
+  const [showPicker, setShowPicker] = useState(false);
   const [photo, setPhoto] = useState<{ base64: string; mimeType: string; preview: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -273,6 +282,14 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
       }
     } catch { setError('AI 分析失敗，請手動輸入'); }
     finally { setLoading(false); }
+  }
+
+  const newRow = (exercise: string): GymSet => ({ uid: crypto.randomUUID(), exercise, sets: 3, reps: 10 });
+
+  function toggleMachine(m: GymMachine) {
+    setGymExercises((rows) => rows.some((r) => r.exercise === m.name)
+      ? rows.filter((r) => r.exercise !== m.name)
+      : [...rows, newRow(m.name)]);
   }
 
   function handleStretchComplete(mins: number) {
@@ -471,16 +488,20 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
                     <p className="text-xs text-gray-400 mb-1.5">訓練動作</p>
                     <div className="space-y-2">
                       {gymExercises.map((g, i) => (
-                        <GymRow key={i} row={g}
+                        <GymRow key={g.uid} row={g}
                           onChange={(updated) => {
                             const next = [...gymExercises]; next[i] = updated; setGymExercises(next);
                           }}
                           onDelete={() => setGymExercises(gymExercises.filter((_, j) => j !== i))}
                         />
                       ))}
-                      <button onClick={() => setGymExercises([...gymExercises, { exercise: '', sets: 3, reps: 10 }])}
+                      <button onClick={() => setShowPicker(true)}
+                        className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-sm font-semibold text-white">
+                        🏋️ 選擇器材
+                      </button>
+                      <button onClick={() => setGymExercises([...gymExercises, newRow('')])}
                         className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">
-                        <Plus size={14} /> 新增動作
+                        <Plus size={14} /> 手動輸入其他動作
                       </button>
                     </div>
                   </div>
@@ -496,6 +517,14 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
                   className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-400 resize-none" />
               </div>
             </>
+          )}
+
+          {showPicker && (
+            <MachinePicker
+              selected={gymExercises.map((g) => g.exercise)}
+              onToggle={toggleMachine}
+              onClose={() => setShowPicker(false)}
+            />
           )}
 
           {/* Duration display after stretch */}
