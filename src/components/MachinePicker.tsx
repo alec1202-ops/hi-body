@@ -16,7 +16,7 @@ export function MachinePicker({ selected, onToggle, onClose }: {
     <div className="fixed inset-0 z-[60] flex flex-col bg-gray-900">
       <div className="w-full max-w-[480px] mx-auto px-4 pt-12 pb-3 border-b border-gray-700/50">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base font-bold text-white">選擇器材</h2>
+          <h2 className="text-base font-bold text-white">選擇動作</h2>
           <button onClick={onClose} className="px-4 py-1.5 bg-emerald-500 text-white text-sm font-semibold rounded-xl">
             完成{count > 0 && `（${count}）`}
           </button>
@@ -24,8 +24,8 @@ export function MachinePicker({ selected, onToggle, onClose }: {
         <div className="flex gap-1 bg-gray-800 rounded-xl p-1">
           {MACHINE_GROUPS.map((g) => (
             <button key={g} onClick={() => setGroup(g)}
-              className={`flex-1 py-1.5 rounded-lg text-xs font-medium ${group === g ? 'bg-gray-600 text-white' : 'text-gray-400'}`}>
-              {g}
+              className={`flex-1 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${group === g ? 'bg-gray-600 text-white' : 'text-gray-400'}`}>
+              {g === '自由重量' ? '自由' : g}
             </button>
           ))}
         </div>

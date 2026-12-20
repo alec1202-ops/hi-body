@@ -1,7 +1,7 @@
 // Names and photos from github.com/yuhonas/free-exercise-db (Unlicense)
-export const MACHINE_GROUPS = ['胸', '背', '肩', '手臂', '腿臀', '核心'] as const;
+export const MACHINE_GROUPS = ['胸', '背', '肩', '手臂', '腿臀', '核心', '自由重量'] as const;
 
-export interface GymMachine { id: string; name: string; group: (typeof MACHINE_GROUPS)[number] }
+export interface GymMachine { id: string; name: string; group: (typeof MACHINE_GROUPS)[number]; perHand?: boolean }
 
 export const GYM_MACHINES: GymMachine[] = [
   { id: 'Machine_Bench_Press', name: '坐姿胸推機', group: '胸' },
@@ -40,6 +40,27 @@ export const GYM_MACHINES: GymMachine[] = [
   { id: 'Standing_Cable_Wood_Chop', name: '滑輪伐木', group: '核心' },
   { id: 'Pallof_Press', name: '抗旋轉推', group: '核心' },
   { id: 'Pull_Through', name: '滑輪髖伸', group: '核心' },
+  { id: 'Barbell_Bench_Press_-_Medium_Grip', name: '槓鈴臥推', group: '自由重量' },
+  { id: 'Barbell_Incline_Bench_Press_-_Medium_Grip', name: '上斜槓鈴臥推', group: '自由重量' },
+  { id: 'Barbell_Squat', name: '槓鈴深蹲', group: '自由重量' },
+  { id: 'Barbell_Deadlift', name: '硬舉', group: '自由重量' },
+  { id: 'Romanian_Deadlift', name: '羅馬尼亞硬舉', group: '自由重量' },
+  { id: 'Standing_Military_Press', name: '槓鈴肩推', group: '自由重量' },
+  { id: 'Bent_Over_Barbell_Row', name: '槓鈴划船', group: '自由重量' },
+  { id: 'Barbell_Curl', name: '槓鈴彎舉', group: '自由重量' },
+  { id: 'Barbell_Hip_Thrust', name: '槓鈴臀推', group: '自由重量' },
+  { id: 'Dumbbell_Bench_Press', name: '啞鈴臥推', group: '自由重量', perHand: true },
+  { id: 'Incline_Dumbbell_Press', name: '上斜啞鈴臥推', group: '自由重量', perHand: true },
+  { id: 'Dumbbell_Flyes', name: '啞鈴飛鳥', group: '自由重量', perHand: true },
+  { id: 'Dumbbell_Shoulder_Press', name: '啞鈴肩推', group: '自由重量', perHand: true },
+  { id: 'Side_Lateral_Raise', name: '啞鈴側平舉', group: '自由重量', perHand: true },
+  { id: 'One-Arm_Dumbbell_Row', name: '單臂啞鈴划船', group: '自由重量', perHand: true },
+  { id: 'Dumbbell_Bicep_Curl', name: '啞鈴彎舉', group: '自由重量', perHand: true },
+  { id: 'Hammer_Curls', name: '錘式彎舉', group: '自由重量', perHand: true },
+  { id: 'Standing_Dumbbell_Triceps_Extension', name: '啞鈴頭後伸展', group: '自由重量' },
+  { id: 'Dumbbell_Lunges', name: '啞鈴弓箭步', group: '自由重量', perHand: true },
+  { id: 'Goblet_Squat', name: '高腳杯深蹲', group: '自由重量' },
+  { id: 'One-Arm_Kettlebell_Swings', name: '壺鈴擺盪', group: '自由重量' },
 ];
 
 export const machineImage = (id: string) => `/exercises/${id}.jpg`;

@@ -230,7 +230,7 @@ function GymRow({ row, onChange, onDelete }: {
             onBlur={(e) => commit('reps', e.target.value)} className={numCls} />
         </div>
         <div>
-          <p className="text-[10px] text-gray-500 mb-1">重量 kg</p>
+          <p className="text-[10px] text-gray-500 mb-1">{machine?.perHand ? '單手重量 kg' : '重量 kg'}</p>
           <input type="text" inputMode="decimal" pattern="[0-9.]*"
             value={weight} onChange={(e) => setWeight(e.target.value)}
             onBlur={(e) => commit('weight', e.target.value)} className={numCls} />
@@ -505,7 +505,7 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
                       ))}
                       <button onClick={() => setShowPicker(true)}
                         className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-sm font-semibold text-white">
-                        🏋️ 選擇器材
+                        🏋️ 選擇器材／自由重量
                       </button>
                       <button onClick={() => setGymExercises([...gymExercises, newRow('')])}
                         className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">
