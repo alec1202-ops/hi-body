@@ -5,6 +5,8 @@ import { format, subDays, addDays, startOfWeek } from 'date-fns';
 import { zhTW } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Plus, Trash2, Sparkles, Play, Pause, SkipForward, CheckCircle2 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
+import type { WorkoutReading } from '@/lib/analyzeWorkout';
 import { PhotoUpload } from '@/components/ui/PhotoUpload';
 import { MachinePicker } from '@/components/MachinePicker';
 import { findMachine, machineImage, type GymMachine } from '@/lib/gymMachines';
@@ -269,19 +271,29 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
     if (!photo) return;
     setLoading(true); setError('');
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/analyze-exercise', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
         body: JSON.stringify({ imageBase64: photo.base64, mimeType: photo.mimeType }),
       });
       const data = await res.json();
-      if (data.result) {
-        const r = data.result;
-        if (r.duration) setDuration(String(r.duration));
-        if (r.notes) setNotes(r.notes);
+      if (!res.ok) { setError(`${data.error}，請手動輸入`); return; }
+      const r: WorkoutReading = data.result;
+      if (r.durationMinutes) setDuration(String(Math.round(r.durationMinutes)));
+      if (r.distanceKm) {
+        if (effectiveType === 'swim') setSwimDist(String(Math.round(r.distanceKm * 1000)));
+        if (effectiveType === 'run') setRunDist(String(r.distanceKm));
+        if (effectiveType === 'cycling') setCycleDist(String(r.distanceKm));
       }
+      if (r.notes) setNotes(r.notes);
+      if (!r.durationMinutes && !r.distanceKm) setError('照片裡找不到時間或距離，請手動輸入');
     } catch { setError('AI 分析失敗，請手動輸入'); }
     finally { setLoading(false); }
+  }
+
+  function handleStretchComplete(mins: number) {
+    setDuration(String(mins));
   }
 
   const newRow = (exercise: string): GymSet => ({ uid: crypto.randomUUID(), exercise, sets: 3, reps: 10 });
@@ -290,10 +302,6 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
     setGymExercises((rows) => rows.some((r) => r.exercise === m.name)
       ? rows.filter((r) => r.exercise !== m.name)
       : [...rows, newRow(m.name)]);
-  }
-
-  function handleStretchComplete(mins: number) {
-    setDuration(String(mins));
   }
 
   function handleSave() {

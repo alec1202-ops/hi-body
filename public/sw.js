@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hi-body-v26';
+const CACHE_NAME = 'hi-body-v27';
 const STATIC_ASSETS = ['/', '/workout', '/progress', '/events', '/profile'];
 
 self.addEventListener('install', (event) => {
