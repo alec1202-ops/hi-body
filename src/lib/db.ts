@@ -180,6 +180,7 @@ export async function upsertGymPackage(userId: string, pkg: GymPackage) {
     total: pkg.total,
     start_date: pkg.startDate,
     label: pkg.label ?? null,
+    ...(pkg.offset !== undefined ? { completed_offset: pkg.offset } : {}),
     updated_at: new Date().toISOString(),
   });
 }
@@ -195,6 +196,7 @@ export async function fetchGymPackage(userId: string): Promise<GymPackage | null
     total: data.total,
     startDate: data.start_date,
     label: data.label ?? undefined,
+    offset: data.completed_offset ?? undefined,
   };
 }
 

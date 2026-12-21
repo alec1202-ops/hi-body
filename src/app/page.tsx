@@ -24,15 +24,18 @@ function getWeekStart(date: Date) {
 }
 
 function GymPackageModal({ pkg, onClose }: { pkg: GymPackage | null; onClose: () => void }) {
-  const { setGymPackage } = useAppStore();
+  const { setGymPackage, workoutEntries } = useAppStore();
   const [total, setTotal] = useState(String(pkg?.total ?? 36));
   const [startDate, setStartDate] = useState(pkg?.startDate ?? format(new Date(), 'yyyy-MM-dd'));
   const [label, setLabel] = useState(pkg?.label ?? '');
+  const recorded = countPackageSessions(workoutEntries, { total: 0, startDate, offset: 0 });
+  const [done, setDone] = useState(String(pkg ? countPackageSessions(workoutEntries, pkg) : recorded));
 
   function save() {
     const t = parseInt(total);
     if (isNaN(t) || t <= 0) return;
-    setGymPackage({ total: t, startDate, label: label.trim() || undefined });
+    const d = parseInt(done);
+    setGymPackage({ total: t, startDate, label: label.trim() || undefined, offset: (isNaN(d) ? recorded : d) - recorded });
     onClose();
   }
 
@@ -63,6 +66,16 @@ function GymPackageModal({ pkg, onClose }: { pkg: GymPackage | null; onClose: ()
               inputMode="numeric"
               value={total}
               onChange={(e) => setTotal(e.target.value)}
+              className="w-full bg-gray-800 rounded-xl px-3 py-2.5 text-sm text-white outline-none"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">已上完幾堂（App 內已記錄 {recorded} 堂）</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={done}
+              onChange={(e) => setDone(e.target.value)}
               className="w-full bg-gray-800 rounded-xl px-3 py-2.5 text-sm text-white outline-none"
             />
           </div>

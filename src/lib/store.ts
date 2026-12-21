@@ -9,6 +9,7 @@ export interface GymPackage {
   total: number;       // e.g. 36
   startDate: string;   // YYYY-MM-DD
   label?: string;      // e.g. "2026年健身課"
+  offset?: number;     // 開始使用 App 前已上完（或與記錄的差額）的堂數
 }
 
 interface AppState {
