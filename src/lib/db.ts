@@ -95,6 +95,9 @@ export async function upsertWorkoutEntry(userId: string, entry: WorkoutEntry) {
     cycling_distance: entry.cyclingDistance ?? null,
     gym_title: entry.gymTitle ?? null,
     gym_exercises: entry.gymExercises ?? null,
+    ...(entry.gymMode
+      ? { gym_meta: { mode: entry.gymMode, sessionNo: entry.gymSessionNo, coach: entry.gymCoach, place: entry.gymPlace } }
+      : {}),
   });
 }
 
@@ -125,6 +128,10 @@ export async function fetchWorkoutEntries(userId: string): Promise<WorkoutEntry[
     cyclingDistance: r.cycling_distance ?? undefined,
     gymTitle: r.gym_title ?? undefined,
     gymExercises: r.gym_exercises ?? undefined,
+    gymMode: r.gym_meta?.mode ?? undefined,
+    gymSessionNo: r.gym_meta?.sessionNo ?? undefined,
+    gymCoach: r.gym_meta?.coach ?? undefined,
+    gymPlace: r.gym_meta?.place ?? undefined,
   }));
 }
 

@@ -9,7 +9,8 @@ import { supabase } from '@/lib/supabase';
 import type { WorkoutReading } from '@/lib/analyzeWorkout';
 import { PhotoUpload } from '@/components/ui/PhotoUpload';
 import { MachinePicker } from '@/components/MachinePicker';
-import { findMachine, machineImage, type GymMachine } from '@/lib/gymMachines';
+import { findMachine, type GymMachine } from '@/lib/gymMachines';
+import { countPackageSessions } from '@/lib/gymPackage';
 import type { WorkoutEntry, WorkoutType, GymSet } from '@/types';
 
 // ─── Stretching routines ──────────────────────────────────────────────────────
@@ -206,7 +207,7 @@ function GymRow({ row, onChange, onDelete }: {
       <div className="flex items-center gap-2">
         {machine && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={machineImage(machine.id)} alt="" className="w-10 h-10 rounded-lg object-cover bg-white flex-shrink-0" />
+          <img src={machine.image} alt="" className={`w-10 h-10 rounded-lg bg-white flex-shrink-0 ${machine.image.startsWith('/machines/') ? 'object-contain' : 'object-cover'}`} />
         )}
         <input value={row.exercise}
           onChange={(e) => onChange({ ...row, exercise: e.target.value })}
@@ -252,6 +253,11 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
   const [swimPool, setSwimPool] = useState<'pool' | 'open'>('pool');
   const [runDist, setRunDist] = useState('');
   const [cycleDist, setCycleDist] = useState('');
+  const { gymPackage, workoutEntries } = useAppStore();
+  const [gymMode, setGymMode] = useState<'coach' | 'self' | null>(null);
+  const [sessionNo, setSessionNo] = useState('');
+  const [coach, setCoach] = useState('');
+  const [place, setPlace] = useState<'gym' | 'home'>('gym');
   const [gymTitle, setGymTitle] = useState('');
   const [gymExercises, setGymExercises] = useState<GymSet[]>([]);
   const [showPicker, setShowPicker] = useState(false);
@@ -296,6 +302,16 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
     setDuration(String(mins));
   }
 
+  function chooseGymMode(mode: 'coach' | 'self') {
+    setGymMode(mode);
+    if (mode !== 'coach') return;
+    if (!sessionNo && gymPackage) setSessionNo(String(countPackageSessions(workoutEntries, gymPackage) + 1));
+    if (!coach) {
+      const last = [...workoutEntries].filter((e) => e.gymCoach).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+      if (last?.gymCoach) setCoach(last.gymCoach);
+    }
+  }
+
   const newRow = (exercise: string): GymSet => ({ uid: crypto.randomUUID(), exercise, sets: 3, reps: 10 });
 
   function toggleMachine(m: GymMachine) {
@@ -320,6 +336,10 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
       swimPoolType: effectiveType === 'swim' ? swimPool : undefined,
       runDistance: effectiveType === 'run' ? (parseFloat(runDist) || undefined) : undefined,
       cyclingDistance: effectiveType === 'cycling' ? (parseFloat(cycleDist) || undefined) : undefined,
+      gymMode: effectiveType === 'gym' ? gymMode ?? undefined : undefined,
+      gymSessionNo: effectiveType === 'gym' && gymMode === 'coach' ? (parseInt(sessionNo) || undefined) : undefined,
+      gymCoach: effectiveType === 'gym' && gymMode === 'coach' ? (coach.trim() || undefined) : undefined,
+      gymPlace: effectiveType === 'gym' && gymMode === 'self' ? place : undefined,
       gymTitle: effectiveType === 'gym' ? (gymTitle.trim() || undefined) : undefined,
       gymExercises: effectiveType === 'gym' ? gymExercises.filter((g) => g.exercise.trim()) : undefined,
     };
@@ -486,33 +506,73 @@ function LogForm({ date, onSave, onClose }: { date: string; onSave: (e: Omit<Wor
               {/* Gym fields */}
               {effectiveType === 'gym' && (
                 <div className="space-y-3">
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1.5">課程名稱（選填）</p>
-                    <input type="text" value={gymTitle} onChange={(e) => setGymTitle(e.target.value)}
-                      placeholder="例：腿部訓練、核心課、胸背日"
-                      className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-400" />
+                  <div className="grid grid-cols-2 gap-2">
+                    {([['coach', '🧑‍🏫 教練課'], ['self', '💪 自主訓練']] as const).map(([mode, label]) => (
+                      <button key={mode} onClick={() => chooseGymMode(mode)}
+                        className={`py-3 rounded-xl text-sm font-semibold transition-colors ${gymMode === mode ? 'bg-purple-600 text-white' : 'bg-gray-700 text-gray-300'}`}>
+                        {label}
+                      </button>
+                    ))}
                   </div>
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1.5">訓練動作</p>
-                    <div className="space-y-2">
-                      {gymExercises.map((g, i) => (
-                        <GymRow key={g.uid} row={g}
-                          onChange={(updated) => {
-                            const next = [...gymExercises]; next[i] = updated; setGymExercises(next);
-                          }}
-                          onDelete={() => setGymExercises(gymExercises.filter((_, j) => j !== i))}
-                        />
-                      ))}
-                      <button onClick={() => setShowPicker(true)}
-                        className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-sm font-semibold text-white">
-                        🏋️ 選擇器材／自由重量
-                      </button>
-                      <button onClick={() => setGymExercises([...gymExercises, newRow('')])}
-                        className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">
-                        <Plus size={14} /> 手動輸入其他動作
-                      </button>
+
+                  {gymMode === 'coach' && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <p className="text-xs text-gray-400 mb-1.5">第幾堂</p>
+                        <input type="text" inputMode="numeric" pattern="[0-9]*" value={sessionNo}
+                          onChange={(e) => setSessionNo(e.target.value)} placeholder="例：2"
+                          className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-400" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-400 mb-1.5">教練姓名</p>
+                        <input type="text" value={coach} onChange={(e) => setCoach(e.target.value)}
+                          placeholder="例：Jason" className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-400" />
+                      </div>
                     </div>
-                  </div>
+                  )}
+
+                  {gymMode === 'self' && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {([['gym', '🏢 健身房'], ['home', '🏠 自家']] as const).map(([p, label]) => (
+                        <button key={p} onClick={() => setPlace(p)}
+                          className={`py-2.5 rounded-xl text-sm font-medium transition-colors ${place === p ? 'bg-gray-500 text-white' : 'bg-gray-700 text-gray-400'}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {gymMode && (
+                    <>
+                      <div>
+                        <p className="text-xs text-gray-400 mb-1.5">課程名稱（選填）</p>
+                        <input type="text" value={gymTitle} onChange={(e) => setGymTitle(e.target.value)}
+                          placeholder="例：腿部訓練、核心課、胸背日"
+                          className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-400" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-400 mb-1.5">訓練動作</p>
+                        <div className="space-y-2">
+                          {gymExercises.map((g, i) => (
+                            <GymRow key={g.uid} row={g}
+                              onChange={(updated) => {
+                                const next = [...gymExercises]; next[i] = updated; setGymExercises(next);
+                              }}
+                              onDelete={() => setGymExercises(gymExercises.filter((_, j) => j !== i))}
+                            />
+                          ))}
+                          <button onClick={() => setShowPicker(true)}
+                            className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-sm font-semibold text-white">
+                            🏋️ 選擇器材／自由重量
+                          </button>
+                          <button onClick={() => setGymExercises([...gymExercises, newRow('')])}
+                            className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">
+                            <Plus size={14} /> 手動輸入其他動作
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -693,8 +753,15 @@ export default function WorkoutPage() {
                 </div>
 
                 {/* Gym title + exercises */}
-                {(entry.gymTitle || (entry.gymExercises && entry.gymExercises.length > 0)) && (
+                {(entry.gymMode || entry.gymTitle || (entry.gymExercises && entry.gymExercises.length > 0)) && (
                   <div className="mt-3 pt-3 border-t border-gray-700 space-y-1.5">
+                    {entry.gymMode && (
+                      <p className="text-xs text-gray-400">
+                        {entry.gymMode === 'coach'
+                          ? `🧑‍🏫 教練課${entry.gymSessionNo ? ` · 第 ${entry.gymSessionNo} 堂` : ''}${entry.gymCoach ? ` · ${entry.gymCoach} 教練` : ''}`
+                          : `💪 自主訓練 · ${entry.gymPlace === 'home' ? '自家' : '健身房'}`}
+                      </p>
+                    )}
                     {entry.gymTitle && (
                       <p className="text-xs font-semibold text-purple-300 mb-1.5">📋 {entry.gymTitle}</p>
                     )}

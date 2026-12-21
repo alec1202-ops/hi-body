@@ -55,6 +55,10 @@ export interface WorkoutEntry {
   swimPoolType?: 'pool' | 'open';
   runDistance?: number;    // km
   cyclingDistance?: number; // km
+  gymMode?: 'coach' | 'self';
+  gymSessionNo?: number;  // 教練課第幾堂
+  gymCoach?: string;
+  gymPlace?: 'home' | 'gym';
   gymTitle?: string;    // e.g. "腿部訓練", "核心課", "HIIT"
   gymExercises?: GymSet[];
 }

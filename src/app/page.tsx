@@ -5,6 +5,7 @@ import type { GymPackage } from '@/lib/store';
 import { format, startOfWeek, differenceInDays } from 'date-fns';
 import { zhTW } from 'date-fns/locale';
 import { useRouter } from 'next/navigation';
+import { countPackageSessions } from '@/lib/gymPackage';
 import { useState } from 'react';
 import type { WorkoutType } from '@/types';
 
@@ -137,13 +138,7 @@ export default function TodayPage() {
   const dateLabel = format(new Date(), 'M月d日 EEEE', { locale: zhTW });
 
   // Gym package progress
-  const gymSessionsUsed = gymPackage
-    ? workoutEntries.filter(
-        (e) =>
-          (e.type === 'gym' || e.actualType === 'gym') &&
-          e.date >= gymPackage.startDate
-      ).length
-    : 0;
+  const gymSessionsUsed = gymPackage ? countPackageSessions(workoutEntries, gymPackage) : 0;
   const gymRemaining = gymPackage ? Math.max(0, gymPackage.total - gymSessionsUsed) : 0;
   const gymPct = gymPackage ? Math.min(1, gymSessionsUsed / gymPackage.total) : 0;
 
@@ -279,7 +274,7 @@ export default function TodayPage() {
         <div className="bg-gray-800 rounded-2xl p-4 mb-4">
           <div className="flex items-center justify-between mb-2">
             <div>
-              <p className="text-xs font-semibold text-gray-300">🏋️ 健身課套票</p>
+              <p className="text-xs font-semibold text-gray-300">🏋️ 教練課套票</p>
               {gymPackage.label && <p className="text-[10px] text-gray-500 mt-0.5">{gymPackage.label}</p>}
             </div>
             <button onClick={() => setShowGymModal(true)} className="text-xs text-gray-500 hover:text-gray-300 px-2 py-1">
